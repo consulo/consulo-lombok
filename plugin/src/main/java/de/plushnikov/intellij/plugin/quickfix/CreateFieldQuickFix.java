@@ -4,8 +4,6 @@ import com.intellij.java.impl.codeInsight.CodeInsightUtil;
 import com.intellij.java.impl.codeInsight.generation.GenerateMembersUtil;
 import com.intellij.java.impl.codeInsight.generation.PsiGenerationInfo;
 import com.intellij.java.language.psi.*;
-import consulo.codeEditor.Editor;
-import consulo.language.editor.WriteCommandAction;
 import consulo.language.editor.inspection.LocalQuickFixOnPsiElement;
 import consulo.language.editor.util.LanguageUndoUtil;
 import consulo.language.psi.PsiElement;
@@ -58,37 +56,33 @@ public class CreateFieldQuickFix extends LocalQuickFixOnPsiElement {
         @Nonnull PsiElement endElement
     ) {
         final PsiClass myClass = (PsiClass) startElement;
-        final Editor editor = CodeInsightUtil.positionCursor(project, psiFile, myClass.getLBrace());
-        if (editor != null) {
-            WriteCommandAction.writeCommandAction(psiFile).run(() -> {
-                    final PsiElementFactory psiElementFactory = JavaPsiFacade.getElementFactory(project);
-                    final PsiField psiField = psiElementFactory.createField(myName, myType);
+        CodeInsightUtil.positionCursor(project, psiFile, myClass.getLBrace(), editor -> {
+            final PsiElementFactory psiElementFactory = JavaPsiFacade.getElementFactory(project);
+            final PsiField psiField = psiElementFactory.createField(myName, myType);
 
-                    final PsiModifierList modifierList = psiField.getModifierList();
-                    if (null != modifierList) {
-                        for (String modifier : myModifiers) {
-                            modifierList.setModifierProperty(modifier, true);
-                        }
-                    }
-                    if (null != myInitializerText) {
-                        PsiExpression psiInitializer = psiElementFactory.createExpressionFromText(myInitializerText, psiField);
-                        psiField.setInitializer(psiInitializer);
-                    }
-
-                    final List<PsiGenerationInfo<PsiField>> generationInfos = GenerateMembersUtil.insertMembersAtOffset(
-                        myClass.getContainingFile(),
-                        editor.getCaretModel().getOffset(),
-                        Collections.singletonList(new PsiGenerationInfo<>(psiField))
-                    );
-                    if (!generationInfos.isEmpty()) {
-                        PsiField psiMember = generationInfos.iterator().next().getPsiMember();
-                        editor.getCaretModel().moveToOffset(psiMember.getTextRange().getEndOffset());
-                    }
-
-                    LanguageUndoUtil.markPsiFileForUndo(psiFile);
+            final PsiModifierList modifierList = psiField.getModifierList();
+            if (null != modifierList) {
+                for (String modifier : myModifiers) {
+                    modifierList.setModifierProperty(modifier, true);
                 }
+            }
+            if (null != myInitializerText) {
+                PsiExpression psiInitializer = psiElementFactory.createExpressionFromText(myInitializerText, psiField);
+                psiField.setInitializer(psiInitializer);
+            }
+
+            final List<PsiGenerationInfo<PsiField>> generationInfos = GenerateMembersUtil.insertMembersAtOffset(
+                myClass.getContainingFile(),
+                editor.getCaretModel().getOffset(),
+                Collections.singletonList(new PsiGenerationInfo<>(psiField))
             );
-        }
+            if (!generationInfos.isEmpty()) {
+                PsiField psiMember = generationInfos.iterator().next().getPsiMember();
+                editor.getCaretModel().moveToOffset(psiMember.getTextRange().getEndOffset());
+            }
+
+            LanguageUndoUtil.markPsiFileForUndo(psiFile);
+        });
     }
 
     @Override
