@@ -27,6 +27,12 @@ public class UseSlf4jAnnotationQuickFix extends AddAnnotationFix implements Inte
   }
 
   @Override
+  public boolean startInWriteAction() {
+    // the references are renamed and the logger is deleted here, wherever the annotation itself goes
+    return true;
+  }
+
+  @Override
   public void invoke(@Nonnull Project project, @Nonnull PsiFile file, @Nonnull PsiElement startElement,
                      @Nonnull PsiElement endElement) {
     super.invoke(project, file, startElement, endElement);
